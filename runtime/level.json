@@ -1,0 +1,25 @@
+{
+  "title": "Amber Coast",
+  "seed": 84,
+  "light":{"altitude":27,"azimuth":-49,"fog":0.009,"tint":"ffdbab","energy":1.6},
+  "sky": "6499c6",
+  "water": "106e82",
+  "spawn": [0, 1, 3],
+  "objects": [
+    {"kind":"block","pos":[0,-1,2],"size":[9,2,9],"color":"dcb98a"},
+    {"kind":"block","pos":[-2,-1,-6],"size":[5,3,5],"color":"e5bd8a"},
+    {"kind":"block","pos":[2,-1,-12],"size":[6,4,5],"color":"e6c494"},
+    {"kind":"block","pos":[0,-1,-19],"size":[9,5,6],"color":"dfba86"},
+    {"kind":"gem","pos":[0,1,0]},
+    {"kind":"gem","pos":[-2,1.5,-6]},
+    {"kind":"gem","pos":[2,2,-12]},
+    {"kind":"gem","pos":[0,2.5,-19]},
+    {"kind":"tree","pos":[-3.3,0,1]},
+    {"kind":"tree","pos":[3.4,0,-1]},
+    {"kind":"tree","pos":[-3.9,0,4]},
+    {"kind":"tree","pos":[-4,0.5,-7]},
+    {"kind":"tree","pos":[4,1,-13]},
+    {"kind":"tree","pos":[-3,1.5,-20]},
+    {"kind":"tree","pos":[3,1.5,-20]}
+  ]
+}
