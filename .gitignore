@@ -5,3 +5,8 @@ __pycache__/
 *.keystore
 *.apk
 *.exe
+projects/
+/editor_data/
+/_sc_
+/templates/
+*.log

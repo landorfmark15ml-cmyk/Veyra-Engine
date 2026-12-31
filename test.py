@@ -8,9 +8,11 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copytree(
         "runtime", path / "runtime", ignore=shutil.ignore_patterns(".godot")
     )
+    from veyra import editor
     with subprocess.Popen(
         [sys.executable, "veyra.py"],
         cwd=path,
+        env=dict(os.environ, VEYRA_ENGINE=editor()),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
@@ -32,7 +34,16 @@ with tempfile.TemporaryDirectory() as tmp:
                 rpc("initialize", protocolVersion="2025-06-18")["serverInfo"]["name"]
                 == "veyra"
             )
-            assert len(rpc("tools/list")["tools"]) == 5
+            assert len(rpc("tools/list")["tools"]) == 6
+            for dim in ("2D", "3D"):
+                project = dict(name_of_project="Test" + dim, dimension=dim)
+                assert not call("create_project", **project).get("isError")
+                assert call("create_project", **project)["isError"]
+                directory = path / "projects" / ("Test" + dim)
+                assert (directory / "project.godot").is_file()
+                subprocess.run([editor(), "--path", str(directory), "--headless", "--quit"],
+                               check=True, timeout=60)
+            assert call("create_project", name_of_project="../bad", dimension="3D")["isError"]
             start = json.loads(call("read_scene")["content"][0]["text"])
             start["scene"]["objects"].append(
                 {"kind": "rock", "size": [3, 2, 4], "pos": [7, -1, 1]}

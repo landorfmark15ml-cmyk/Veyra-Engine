@@ -1,13 +1,13 @@
-"""Veyra 0.1 • stdio only, project-local files. Python 3.10+."""
+"""Veyra 0.2 • stdio only, project-local files. Python 3.10+."""
 
-import base64, hashlib, json, os, re, subprocess, sys, tempfile
+import shutil, base64, hashlib, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 GAME = ROOT / "runtime"
 LEVEL = GAME / "level.json"
 OUT = ROOT / "build"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 
 def require(ok, msg):
@@ -84,10 +84,61 @@ def rev(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def editor():
+    explicit = os.environ.get("VEYRA_ENGINE")
+    if explicit:
+        path = Path(explicit).expanduser().resolve()
+        require(path.is_file(), "Check VEYRA_ENGINE")
+        return str(path)
+    local = ROOT / ("VeyraEngine.exe" if os.name == "nt" else "VeyraEngine")
+    if local.is_file():
+        return str(local)
+    found = shutil.which("VeyraEngine")
+    require(found, "Place VeyraEngine.exe next to veyra.py or set VEYRA_ENGINE")
+    return found
+
+
+def create_project(name, dimension):
+    require(isinstance(name, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,47}", name),
+            "Use a short project name starting with A-Z, letters, digits, - and _ only")
+    require(not re.fullmatch(r"(con|prn|aux|nul|com[0-9]|lpt[0-9])", name, re.I), "reserved name")
+    require(dimension in ("2D", "3D"), "choose 2D or 3D")
+    base = ROOT / "projects"
+    base.mkdir(exist_ok=True)
+    require(base.resolve().parent == ROOT and not base.is_symlink(), "invalid projects folder")
+    dest = base / name
+    dest.mkdir()
+    project = dest / "project.godot"
+    scene = '[gd_scene format=3]\n\n[node name="Main" type="Node' + dimension + '"]\n'
+    if dimension == "3D":
+        scene += """
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0, 1.5, 5)
+rotation_degrees = Vector3(-16, 0, 0)
+current = true
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-42, -30, 0)
+shadow_enabled = true
+"""
+    (dest / "main.tscn").write_text(scene, encoding="utf-8")
+    project.write_text(f"""config_version=5
+[application]
+config/name="{name}"
+run/main_scene="res://main.tscn"
+[rendering]
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
+""", encoding="utf-8")
+    return {"project": str(project), "dimension": dimension}
+
+
 def run(action):
     OUT.mkdir(exist_ok=True)
     png = OUT / "view.png"
-    args = [os.getenv("GODOT", "godot"), "--path", str(GAME), "--audio-driver", "Dummy"]
+    logfile = OUT / (action + ".log")
+    logfile.unlink(missing_ok=True)
+    args = [editor(), "--log-file", str(logfile), "--path", str(GAME), "--audio-driver", "Dummy"]
     if action == "preview":
         png.unlink(missing_ok=True)
         args += [
@@ -109,7 +160,11 @@ def run(action):
         args, capture_output=True, timeout=260, env=dict(os.environ, VEYRA_PNG=str(png))
     )
     log = (proc.stdout + proc.stderr).decode(errors="replace")
-    require(proc.returncode == 0 and "ERROR:" not in log, log[-2200:] or "Godot failed")
+    if logfile.exists():
+        file_log = logfile.read_text(encoding="utf-8", errors="replace")
+        if file_log.strip() not in log:
+            log = file_log + "\n" + log
+    require(proc.returncode == 0 and "ERROR:" not in log, log[-2200:] or "Veyra failed")
     if action == "test":
         require("VEYRA PASS" in log, "invalid spawn")
     if action == "preview":
@@ -127,6 +182,8 @@ def run(action):
 
 
 def call(name, args):
+    if name == "create_project":
+        return create_project(args["name_of_project"], args["dimension"])
     raw = LEVEL.read_bytes()
     s = json.loads(raw)
     if name == "read_scene":
@@ -170,6 +227,12 @@ def tool(name, description, **fields):
 
 
 TOOLS = [
+    tool(
+        "create_project",
+        "Create a separate native Veyra project under projects/. Does not replace the active Amber Coast sample. Edit the returned project directly using your workspace tools.",
+        name_of_project={"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"},
+        dimension={"type": "string", "enum": ["2D", "3D"]},
+    ),
     tool("read_scene", "Read the complete editable level and its revision."),
     tool(
         "write_scene",
@@ -184,7 +247,7 @@ TOOLS = [
     ),
     tool(
         "export_game",
-        "Export game with installed Godot templates. Android output requires signing.",
+        "Export game with installed Veyra templates. Android output requires signing.",
         target={"type": "string", "enum": ["windows", "android"]},
     ),
 ]

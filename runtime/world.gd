@@ -126,6 +126,9 @@ func _ready():
     spawn=vec(level.spawn)
     rng.seed=int(level.seed)
     var env=Environment.new()
+    if ClassDB.class_has_integer_constant("Environment", "TONE_MAPPER_VEYRA"):
+        env.tonemap_mode = ClassDB.class_get_integer_constant("Environment", "TONE_MAPPER_VEYRA")
+        print("VEYRA TONEMAP ", env.tonemap_mode)
     env.background_mode=Environment.BG_SKY
     env.sky=Sky.new()
     env.sky.radiance_size=Sky.RADIANCE_SIZE_64

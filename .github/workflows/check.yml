@@ -1,0 +1,35 @@
+name: Test standalone Veyra installation
+on:
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: Windows editor build run ID
+        required: true
+      templates:
+        description: Template matrix run ID
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.windows }}
+          name: veyra-windows
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.templates }}
+          pattern: template-*
+          path: templates
+          merge-multiple: true
+      - name: Run editor, MCP, native API, route and export tests
+        run: python engine/verify_windows.py
