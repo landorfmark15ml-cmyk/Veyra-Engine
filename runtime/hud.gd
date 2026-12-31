@@ -50,7 +50,7 @@ func _draw():
     panel(36,215)
     word(Vector2(55,64),"VEYRA    /    "+str(score)+"  ·  "+str(total),21,mint)
     panel(size.x-212,176)
-    word(Vector2(size.x-193,64),levels[quality]+"    "+str(Engine.get_frames_per_second())+" FPS",19)
+    word(Vector2(size.x-193,64),"V E Y R A   0.1" if OS.get_cmdline_user_args().has("--photo") else levels[quality]+"    "+str(Engine.get_frames_per_second())+" FPS",19)
     var a=origin if stick>=0 else Vector2(122,size.y-122)
     var b=Vector2(size.x-122,size.y-122)
     for p in [a,b]:
@@ -63,4 +63,5 @@ func _draw():
         word(Vector2(size.x*.5-125,65),"COMPLETE   /   R · RESET",20,mint)
     else:
         var w=ThemeDB.fallback_font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,24).x
+        draw_rect(Rect2((size.x-w)*.5-17,size.y-72,w+34,40),Color("102331cc"))
         word(Vector2((size.x-w)*.5,size.y-43),title,24)

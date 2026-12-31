@@ -63,7 +63,7 @@ def validate(s):
             k in ["block", "gem", "tree", "rock"] and vector(o["pos"]), f"object {i}"
         )
         keys = {"kind", "pos"} | {
-            "block": {"size", "color"},
+            "block": {"size", "color", "shore"},
             "rock": {"size", "color"},
             "gem": {"color"},
             "tree": {"height"},
@@ -71,6 +71,8 @@ def validate(s):
         require(
             set(o) <= keys and color(o.get("color", "ffffff")), f"keys or color {i}"
         )
+        if "shore" in o:
+            require(type(o["shore"]) is bool and "color" in o, "shore requires color")
         if k in ("block", "rock"):
             require(vector(o["size"], 0.05), f"size {i}")
         require(number(o.get("height", 3), 0.2, 20), f"height {i}")
@@ -104,7 +106,7 @@ def run(action):
         dest = OUT / ("Veyra-Coast.exe" if target == "Windows" else "unsigned.apk")
         args += ["--headless", "--export-release", target, str(dest)]
     proc = subprocess.run(
-        args, capture_output=True, timeout=150, env=dict(os.environ, VEYRA_PNG=str(png))
+        args, capture_output=True, timeout=260, env=dict(os.environ, VEYRA_PNG=str(png))
     )
     log = (proc.stdout + proc.stderr).decode(errors="replace")
     require(proc.returncode == 0 and "ERROR:" not in log, log[-2200:] or "Godot failed")

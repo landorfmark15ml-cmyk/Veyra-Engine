@@ -52,6 +52,25 @@ func solid(body,shape,p):
     body.add_child(col)
     add_child(body)
     body.position=p
+func shore(p,s,c):
+    var top=p+Vector3.UP*s.y*.5
+    var edge=min(.24,s.y*.2)
+    item("box","435465",p-Vector3.UP*edge*.5,s-Vector3.UP*edge)
+    item("box","936646",top-Vector3.UP*edge,Vector3(s.x+.045,edge*.65,s.z+.045))
+    item("box",c,top-Vector3.UP*edge*.4,Vector3(s.x+.08,edge*.8,s.z+.08))
+    if min(s.x,s.z)<1.8:return
+    var r=RandomNumberGenerator.new()
+    r.seed=hash(p)
+    for sign_x in [-1,1]:
+        for i in int(min(65,s.z*7)):
+            var v=top+Vector3(sign_x*(s.x*.5-r.randf_range(.02,.69)),0,r.randf_range(-.48,.48)*s.z)
+            var h=r.randf_range(.16,.58)
+            item("cone","507c3c" if i%2 else "8dab46",v+Vector3.UP*h*.39,Vector3(.28,h,.29))
+            if i%4==0:item("pole","ffe67f",v+Vector3.UP*h*.86,Vector3(.105,.09,.105))
+            if i%5==0:item("pole","627073",v-Vector3.UP*.09,Vector3(.61,.52,.55))
+    for i in int(min(55,s.x*s.z*1.6)):
+        var v=top+Vector3(r.randf_range(-.46,.46)*s.x,.006,r.randf_range(-.46,.46)*s.z)
+        item("pole","8ba851" if i%2 else "749447",v,Vector3(.35,.012,.19))
 func build(o):
     var p=vec(o.pos)
     match o.kind:
@@ -60,7 +79,8 @@ func build(o):
             var shape=BoxShape3D.new()
             shape.size=s
             solid(StaticBody3D.new(),shape,p)
-            item("box",o.get("color","cfab81"),p,s)
+            if o.get("shore",false):shore(p,s,o.color)
+            else:item("box",o.get("color","cfab81"),p,s)
         "rock":item("pole",o.get("color","536378"),p,vec(o.size))
         "tree":tree(p,float(o.get("height",rng.randf_range(2.7,4.7))))
         "gem":
@@ -80,6 +100,15 @@ func build(o):
                 half.scale=Vector3(.79,.5,.79)
                 if sign_y<0:half.rotation.x=PI
                 g.add_child(half)
+            var halo=MeshInstance3D.new()
+            halo.mesh=TorusMesh.new()
+            halo.mesh.inner_radius=.58
+            halo.mesh.outer_radius=.61
+            halo.mesh.rings=24
+            halo.mesh.ring_segments=6
+            halo.mesh.material=m
+            halo.rotation.x=PI/2
+            g.add_child(halo)
             gems.append(g)
 func settings():
     get_viewport().scaling_3d_scale=[.62,.78,.92,1.0][hud.quality]
@@ -99,18 +128,19 @@ func _ready():
     var env=Environment.new()
     env.background_mode=Environment.BG_SKY
     env.sky=Sky.new()
+    env.sky.radiance_size=Sky.RADIANCE_SIZE_64
     var sky=ProceduralSkyMaterial.new()
     sky.sky_top_color=Color(level.sky)
-    sky.sky_horizon_color=Color("ffe5c6")
-    sky.sky_curve=.24
+    sky.sky_horizon_color=Color("97cced")
+    sky.sky_curve=.49
     env.sky.sky_material=sky
     env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color=Color("cad9f6")
-    env.ambient_light_energy=.58
+    env.ambient_light_energy=.41
     env.fog_enabled=true
     var light=level.get("light",{})
     env.fog_density=light.get("fog",.008)
-    env.fog_light_color=Color("ffeddb")
+    env.fog_light_color=Color("b4d8ee")
     camera.environment=env
     add_child(camera)
     camera.current=true
@@ -132,7 +162,7 @@ func _ready():
     add_child(water)
     for o in level.objects:build(o)
     for i in range(48):
-        var p=Vector3(rng.randf_range(16,54)*(1 if i%2 else -1),-2,rng.randf_range(-65,8))
+        var p=Vector3(rng.randf_range(20,54)*(1 if i%2 else -1),-2,rng.randf_range(-65,8))
         var h=rng.randf_range(3,14)
         item("pole","566477",p,Vector3(8,h,8))
         for j in 7:tree(p+Vector3(rng.randf_range(-2,2),h*.5,rng.randf_range(-2,2)),rng.randf_range(2,6))
@@ -169,12 +199,12 @@ func _physics_process(dt):
     hero.move_and_slide()
     if hero.position.y< -2:reset()
     for g in gems:
-        g.rotate_y(dt*2)
+        g.rotate_y(dt*.55)
         if g.visible and hero.position.distance_to(g.position)<1.15:
             g.visible=false
             hud.score+=1
     camera.position=camera.position.lerp(hero.position+Vector3(0,4,7),1-exp(-7*dt))
-    camera.look_at(hero.position+Vector3(0,.35,-2.9))
+    camera.look_at(hero.position+Vector3(0,.24,-2.9))
     hud.queue_redraw()
     if probe and ticks==55:
         if not hero.is_on_floor():get_tree().quit(3)

@@ -8,7 +8,7 @@ void vertex(){
 void fragment(){
  float w=sin(p.x*3.+TIME+cos(p.y*7.))+cos(p.y*5.+sin(p.x*2.+TIME*1.4));
  float f=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
- ALBEDO=mix(sea*(.9+w*.08),vec3(.34,.68,.78),f);
+ ALBEDO=mix(sea*(.9+w*.08),vec3(.14,.51,.69),f*.5);
  NORMAL=normalize(NORMAL+vec3(w*.045,0.,cos(p.y*5.+TIME)*.07));
- ROUGHNESS=.22;
+ ROUGHNESS=.38;SPECULAR=.14;
 }

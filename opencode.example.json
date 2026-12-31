@@ -1,0 +1,8 @@
+{
+  "mcp": {
+    "veyra": {
+      "type": "local",
+      "command": ["python", "C:/Veyra/veyra.py"]
+    }
+  }
+}
