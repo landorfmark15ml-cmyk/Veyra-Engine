@@ -83,7 +83,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           function Test-Veyra($options, $log, $expected) {
-            $p = Start-Process -FilePath "$PWD/VeyraEngine.exe" -ArgumentList "--headless --log-file $log --path runtime $options" -PassThru
+            $p = Start-Process -FilePath "$PWD/VeyraEngine.exe" -ArgumentList "--headless --log-file ../$log --path runtime $options" -PassThru
             if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "Timeout" }
             Get-Content $log
             if ($p.ExitCode -ne 0 -or !(Select-String -Quiet -Path $log -Pattern $expected) -or (Select-String -Quiet -Path $log -Pattern 'SCRIPT ERROR|SHADER ERROR')) { throw "Failed $options" }

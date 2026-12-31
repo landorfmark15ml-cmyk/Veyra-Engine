@@ -1,0 +1,54 @@
+name: Android editor launch test
+on:
+  workflow_dispatch:
+    inputs:
+      android:
+        description: Android editor build run ID
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  launch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.android }}
+          name: veyra-android
+      - name: Check application, ABI and signature
+        run: |
+          BT=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$BT" verify --verbose VeyraEngine.apk
+          "${BT%/*}/aapt2" dump badging VeyraEngine.apk > info
+          grep -F "package: name='org.veyraengine.editor' versionCode='2' versionName='0.2.0'" info
+          grep -F "application-label:'Veyra Engine'" info
+          grep -F "arm64-v8a" info
+      - name: Launch on Android with ARM translation
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          sudo chmod a+rw /dev/kvm
+          sdkmanager 'system-images;android-35;google_apis;x86_64' 'emulator' 'platform-tools'
+          echo no | avdmanager create avd -n Veyra -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+          emulator -avd Veyra -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+          trap 'tail -20 emulator.log; adb logcat -d | grep -Ei "Veyra|AndroidRuntime|Godot|fatal signal" | tail -50 || true' EXIT
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 4; done'
+          adb shell getprop ro.product.cpu.abilist | grep arm64-v8a
+          adb install --abi arm64-v8a VeyraEngine.apk
+          adb shell input keyevent 82
+          adb shell appops set org.veyraengine.editor MANAGE_EXTERNAL_STORAGE allow
+          adb shell am start -W -n org.veyraengine.editor/org.godotengine.editor.ProjectManager
+          sleep 35
+          adb exec-out screencap -p > launch.png
+          adb shell pidof org.veyraengine.editor
+          adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedActivity' | grep 'org.veyraengine.editor'
+          adb logcat -d | grep 'Veyra Engine v4.8'
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: android-launch
+          path: launch.png
+          retention-days: 3
