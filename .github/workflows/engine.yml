@@ -1,9 +1,14 @@
 name: Build Veyra editors
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [both, android, windows]
+        default: both
   push:
     branches: [main]
-    paths: ['engine/apply.py', 'engine/veyra.*', '.github/workflows/engine.yml']
+    paths: ['engine/apply.py', 'engine/veyra.*']
 permissions:
   contents: read
 jobs:
@@ -11,14 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            platform: windows
-            options: arch=x86_64 d3d12=no angle=no
-          - os: ubuntu-24.04
-            platform: android
-            options: arch=arm64 swappy=no store_release=yes
-    runs-on: ${{ matrix.os }}
+        platform: ${{ fromJSON(inputs.target == 'android' && '["android"]' || inputs.target == 'windows' && '["windows"]' || '["windows","android"]') }}
+    runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
     timeout-minutes: 180
     env:
       BUILD_NAME: veyra.0.2.0
@@ -47,10 +46,10 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
           echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
-          sdkmanager 'platforms;android-36' 'build-tools;36.1.0' 'ndk;29.0.14206865'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.1.0' 'ndk;29.0.14206865'
       - name: Compile C++ editor
         working-directory: upstream
-        run: scons -j4 platform=${{ matrix.platform }} ${{ matrix.options }} target=editor optimize=size debug_symbols=no lto=none accesskit=no profiler=none
+        run: scons -j4 platform=${{ matrix.platform }} ${{ matrix.platform == 'windows' && 'arch=x86_64 d3d12=no angle=no' || 'arch=arm64 swappy=no store_release=yes' }} target=editor optimize=size debug_symbols=no lto=none accesskit=no profiler=none
       - name: Collect Windows editor
         if: runner.os == 'Windows'
         run: |
