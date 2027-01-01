@@ -4,8 +4,8 @@ on:
     inputs:
       target:
         type: choice
-        options: [both, android, windows]
-        default: both
+        options: [windows, android, both]
+        default: windows
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: ${{ fromJSON(inputs.target == 'android' && '["android"]' || inputs.target == 'windows' && '["windows"]' || '["windows","android"]') }}
+        platform: ${{ fromJSON(inputs.target == 'android' && '["android"]' || inputs.target == 'both' && '["windows","android"]' || '["windows"]') }}
         mode: [release, debug]
     runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
     timeout-minutes: 180

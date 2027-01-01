@@ -28,7 +28,7 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.templates }}
-          pattern: template-*
+          pattern: template-windows-*
           path: templates
           merge-multiple: true
       - name: Run editor, MCP, native API, route and export tests

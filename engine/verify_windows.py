@@ -14,8 +14,7 @@ assert not shutil.which("godot"), "Run this test on a clean Windows runner"
 templates = root / "editor_data/export_templates/4.8.stable"
 templates.mkdir(parents=True, exist_ok=True)
 for name in ["windows_release_x86_64.exe", "windows_debug_x86_64.exe",
-             "windows_release_x86_64_console.exe", "windows_debug_x86_64_console.exe",
-             "android_release.apk", "android_debug.apk"]:
+             "windows_release_x86_64_console.exe", "windows_debug_x86_64_console.exe"]:
     shutil.copyfile(root / "templates" / name, templates / name)
 
 

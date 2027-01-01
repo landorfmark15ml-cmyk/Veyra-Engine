@@ -15,18 +15,6 @@ def edit(name, before, after, n=1):
 
 edit("version.py", 'short_name = "godot"', 'short_name = "veyra"')
 edit("version.py", 'name = "Godot Engine"', 'name = "Veyra Engine"')
-gradle = "platform/android/java/editor/build.gradle"
-for old, new in [
-    ('applicationId "org.godotengine.editor.v4"', 'applicationId "org.veyraengine.editor"'),
-    ('editorAppName: "Godot Engine 4"', 'editorAppName: "Veyra Engine"'),
-    ('versionCode generateVersionCode()', 'versionCode 2'),
-    ('versionName generateVersionName()', 'versionName "0.2.0"'),
-    ('applicationIdSuffix ".release"', ''),
-    ('manifestPlaceholders += [editorBuildSuffix: " (release)"]', ''),
-]:
-    edit(gradle, old, new)
-edit("platform/android/java/editor/src/main/AndroidManifest.xml",
-     '@mipmap/themed_icon', '@drawable/veyra_launcher', 3)
 edit("platform/windows/godot_res.rc", '"CompanyName",            "Godot Engine"',
      '"CompanyName",            "Veyra Engine contributors"')
 
@@ -70,7 +58,6 @@ for shader, field in [("drivers/gles3/shaders/tonemap_inc.glsl", "tonemapper"),
 for path, contents in changes.items():
     path.write_text(contents, encoding="utf-8", newline="\n")
 for target, icon in [("platform/windows/godot.ico", "veyra.ico"),
-                     ("main/app_icon.png", "veyra.png"),
-                     ("platform/android/java/editor/src/main/res/drawable/veyra_launcher.png", "veyra.png")]:
+                     ("main/app_icon.png", "veyra.png")]:
     (src / target).write_bytes((here / icon).read_bytes())
 print(f"Veyra Engine 0.2.0: patched {len(changes)} upstream files and installed icons")
