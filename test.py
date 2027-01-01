@@ -34,7 +34,19 @@ with tempfile.TemporaryDirectory() as tmp:
                 rpc("initialize", protocolVersion="2025-06-18")["serverInfo"]["name"]
                 == "veyra"
             )
-            assert len(rpc("tools/list")["tools"]) == 6
+            tools = {item["name"] for item in rpc("tools/list")["tools"]}
+            assert "test_riga" in tools and len(tools) == 7
+            assert call("test_riga", path="untrusted.exe")["isError"]
+            if os.environ.get("VEYRA_RIGA"):
+                result = call("test_riga")
+                assert not result.get("isError"), result
+                report = json.loads(result["content"][0]["text"])
+                assert report["status"] == "PASS" and report["version"] == "1.2"
+                print("PASS Riga via MCP", report)
+            else:
+                assert call("test_riga")["isError"]
+                (path / "Riga-Latest-1.2.exe").write_bytes(b"invalid game")
+                assert "Expected official Riga" in call("test_riga")["content"][0]["text"]
             for dim in ("2D", "3D"):
                 project = dict(name_of_project="Test" + dim, dimension=dim)
                 assert not call("create_project", **project).get("isError")

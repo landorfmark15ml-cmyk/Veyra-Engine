@@ -8,6 +8,9 @@ GAME = ROOT / "runtime"
 LEVEL = GAME / "level.json"
 OUT = ROOT / "build"
 VERSION = "0.2.0"
+RIGA_VERSION = "1.2"
+RIGA_FILE = f"Riga-Latest-{RIGA_VERSION}.exe"
+RIGA_SHA256 = "65b92e73ccdcb2419e29eb88a990073163e7629055d222449a253dba191db187"
 
 
 def require(ok, msg):
@@ -181,7 +184,53 @@ def run(action):
     return log.strip()
 
 
+def test_riga():
+    """Load only the known Windows release as a pack, with disposable save data."""
+    source = Path(os.environ.get("VEYRA_RIGA", ROOT / RIGA_FILE)).expanduser()
+    require(source.is_file(), f"Place {RIGA_FILE} next to veyra.py or set VEYRA_RIGA")
+    data = (Path(os.environ["APPDATA"]) if os.name == "nt" else
+            Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")))
+    data.mkdir(parents=True, exist_ok=True)
+    binary = str(Path(editor()).resolve())
+    with tempfile.TemporaryDirectory(prefix="veyra-riga-") as work:
+        folder = Path(work)
+        pack = folder / "game.exe"
+        digest = hashlib.sha256()
+        with source.open("rb") as src, pack.open("xb") as dst:
+            for block in iter(lambda: src.read(1024 * 1024), b""):
+                digest.update(block)
+                dst.write(block)
+        require(digest.hexdigest() == RIGA_SHA256, f"Expected official Riga {RIGA_VERSION} Windows build")
+        with tempfile.TemporaryDirectory(prefix="VeyraRigaCheck-", dir=data) as user:
+            (folder / "override.cfg").write_text(
+                '[application]\nconfig/use_custom_user_dir=true\n'
+                f'config/custom_user_dir_name="{Path(user).name}"\n', encoding="utf-8"
+            )
+            log = folder / "check.log"
+            cmd = [binary, "--headless", "--main-pack", str(pack),
+                   "--fixed-fps", "60", "--log-file", str(log), "--", "--riga-check"]
+            if os.name != "nt":
+                cmd.append("--desktop-preview")
+            result = subprocess.run(cmd, cwd=folder, capture_output=True, timeout=180)
+            output = (result.stdout + result.stderr).decode(errors="replace")
+            if log.is_file():
+                output += log.read_text(encoding="utf-8", errors="replace")
+            require(result.returncode == 0 and "ERROR:" not in output,
+                    output[-1400:] or f"Riga exited with code {result.returncode}")
+            marker = Path(user) / "riga-check.txt"
+            require(marker.is_file() and marker.read_text().strip() == "PASS " + RIGA_VERSION,
+                    "Riga did not confirm the expected version in the isolated profile")
+            require("PASS packaged scene, desktop menu, keyboard, walking and flight" in output,
+                    "Riga did not complete the control checks")
+            return {"status": "PASS", "game": "Riga", "version": RIGA_VERSION,
+                    "checks": ["city", "desktop_menu", "keyboard", "walk", "flight"],
+                    "headless": True}
+
+
 def call(name, args):
+    if name == "test_riga":
+        require(not args, "test_riga takes no arguments")
+        return test_riga()
     if name == "create_project":
         return create_project(args["name_of_project"], args["dimension"])
     raw = LEVEL.read_bytes()
@@ -240,7 +289,8 @@ TOOLS = [
         revision={"type": "string"},
         scene={"type": "object"},
     ),
-    tool("test", "Run headless spawn and physics validation."),
+    tool("test", "Run headless spawn and physics validation for Amber Coast."),
+    tool("test_riga", "Check the local Riga 1.2 Windows release with the editor. Tests city loading, menu, keyboard, walking and flight offline with disposable saves."),
     tool(
         "preview",
         "Render one game frame as PNG. Requires display and GPU or software renderer.",

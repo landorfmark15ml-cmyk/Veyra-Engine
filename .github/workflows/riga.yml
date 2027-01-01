@@ -1,0 +1,30 @@
+name: Check Riga with Veyra on Windows
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Fetch the two Windows releases and verify the editor
+        shell: pwsh
+        run: |
+          $base = 'https://github.com/landorfmark15ml-cmyk'
+          Invoke-WebRequest "$base/Veyra-Engine/releases/download/v0.2.0/VeyraEngine.exe" -OutFile VeyraEngine.exe
+          if ((Get-FileHash VeyraEngine.exe).Hash -ne '3222b9ca06bddf124a26e6ed18a358f9ee64fdcba58642543b6fb9378c3f6999') {
+            throw 'Unexpected editor digest'
+          }
+          Invoke-WebRequest "$base/Veyra-Android/releases/download/v1.2/Riga-Latest-1.2.exe" -OutFile Riga-Latest-1.2.exe
+      - name: Test both projects over MCP and check save isolation
+        shell: pwsh
+        run: |
+          $env:VEYRA_RIGA = (Resolve-Path Riga-Latest-1.2.exe).Path
+          python test.py
+          if ($LASTEXITCODE -ne 0) { throw 'MCP integration failed' }
+          if (Test-Path "$env:APPDATA/TihayaRiga/riga-check.txt") { throw 'Used real save directory' }
+          if (Get-ChildItem $env:APPDATA -Filter 'VeyraRigaCheck-*') { throw 'Test profile left behind' }
